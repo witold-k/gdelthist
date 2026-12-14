@@ -1,0 +1,31 @@
+name: Rust checks
+on:
+  push:
+    branches:
+      - feature/gkg-symbolhist-export
+  workflow_dispatch:
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - run: cargo test --all-targets
+      - run: cargo clippy --all-targets -- -D warnings
+      # Optional network smoke test. Never makes the offline Rust suite fail.
+      # Produces a real-data, timestamp-lagged export when GDELT is reachable.
+      - name: Download a small GDELT historical sample
+        id: gdelt
+        continue-on-error: true
+        run: |
+          cargo run -- fetch --from 20261213 --to 20261213 --max-files 4 --dir data/gkg
+          cargo run -- export --entities config/entities.example.csv --input-dir data/gkg --output results/symbolhist_sentiment.csv
+      - name: Publish sample export
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: symbolhist-sentiment-gdelt-sample
+          path: results/symbolhist_sentiment.csv
+          if-no-files-found: warn

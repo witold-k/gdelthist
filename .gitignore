@@ -1,8 +1,5 @@
-target
-out.html
-*.daysym
-stockhist/
-buildscripts
-embedding_sweep/
-token_embeddings.csv
+target/
+data/
 results/
+*.part
+*.tmp
